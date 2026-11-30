@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>BOMBER P2P ARENA — Multiplayer WebRTC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- TELA 1: MENU INICIAL (CRIAR OU ENTRAR EM SALA P2P) -->
+      <section id="screen-home" class="screen active">
+        <div class="home-shell">
+          <header class="brand-header">
+            <h1 class="brand-title">BOMBER <span>ARENA</span></h1>
+            <p class="brand-subtitle">
+              Multiplayer online direto navegador-a-navegador para jogar com seus amigos. Escolha seu Bomber, vote no nível, estoure blocos por poderes e sobreviva à Morte Súbita!
+            </p>
+          </header>
+
+          <div class="home-grid">
+            <div class="card home-profile-card">
+              <h2>1. Seu Perfil</h2>
+              <label class="field-label" for="input-nickname">Apelido do Jogador</label>
+              <input
+                id="input-nickname"
+                type="text"
+                maxlength="14"
+                placeholder="Ex: MestreBomba"
+                autocomplete="off"
+              />
+
+              <div class="field-label" style="margin-top: 14px">Personagem Preferido</div>
+              <div id="home-char-preview-grid" class="mini-char-grid"></div>
+            </div>
+
+            <div class="card home-connect-card">
+              <h2>2. Jogar Online P2P</h2>
+
+              <div class="connect-block">
+                <h3>Criar Sala para Amigos</h3>
+                <p>Você será o Host P2P da partida e receberá um código/link para enviar no Discord ou WhatsApp.</p>
+                <button id="btn-create-room" class="btn btn-primary btn-lg">
+                  💣 Criar Nova Sala P2P
+                </button>
+              </div>
+
+              <div class="divider"><span>OU ENTRE EM UMA SALA</span></div>
+
+              <div class="connect-block">
+                <h3>Código da Sala</h3>
+                <div class="join-row">
+                  <input
+                    id="input-room-code"
+                    type="text"
+                    maxlength="8"
+                    placeholder="EX: K9X2M"
+                    autocomplete="off"
+                  />
+                  <button id="btn-join-room" class="btn btn-accent">Entrar</button>
+                </div>
+              </div>
+
+              <div id="home-status-msg" class="status-banner hidden"></div>
+            </div>
+          </div>
+
+          <footer class="home-controls-tip">
+            <span>🎮 <strong>WASD / Setas</strong> Mover</span>
+            <span>💣 <strong>Espaço</strong> Plantar Bomba</span>
+            <span>👟 <strong>Chute</strong> Empurrar Bombas</span>
+            <span>⚠️ <strong>Morte Súbita</strong> Blocos caem fechando o mapa!</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- TELA 2: LOBBY (PERSONAGEM, VOTAÇÃO DE MAPA, CONFIGURAÇÕES, CHAT E READY) -->
+      <section id="screen-lobby" class="screen">
+        <div class="lobby-shell">
+          <!-- Top Bar da Sala -->
+          <header class="lobby-topbar card">
+            <div class="room-badge-group">
+              <button id="btn-leave-lobby" class="btn btn-ghost btn-sm">← Sair</button>
+              <div class="room-code-box">
+                <span class="room-code-label">SALA P2P</span>
+                <strong id="lobby-room-code">-----</strong>
+              </div>
+              <button id="btn-copy-code" class="btn btn-secondary btn-sm">📋 Copiar Código</button>
+              <button id="btn-copy-link" class="btn btn-secondary btn-sm">🔗 Copiar Link Direto</button>
+            </div>
+            <div class="net-status-group">
+              <span id="lobby-net-status" class="net-indicator">WebRTC P2P Conectado</span>
+              <button id="btn-toggle-sound-lobby" class="btn btn-ghost btn-sm">🔊 Som</button>
+            </div>
+          </header>
+
+          <!-- Conteúdo Principal do Lobby em 3 Colunas -->
+          <div class="lobby-columns">
+            <!-- Coluna Esquerda: Jogadores Conectados + Chat -->
+            <div class="lobby-col lobby-col-players">
+              <div class="card flex-card">
+                <div class="section-head">
+                  <h2>Jogadores (<span id="lobby-player-count">1</span>/6)</h2>
+                  <div id="host-bot-controls" class="bot-controls hidden">
+                    <button id="btn-add-bot" class="btn btn-ghost btn-xs">+ Bot</button>
+                    <button id="btn-remove-bot" class="btn btn-ghost btn-xs">- Bot</button>
+                  </div>
+                </div>
+                <div id="lobby-player-list" class="player-list"></div>
+              </div>
+
+              <div class="card chat-card">
+                <h2>Chat da Sala</h2>
+                <div id="lobby-chat-log" class="chat-log"></div>
+                <form id="form-lobby-chat" class="chat-input-row">
+                  <input
+                    id="input-lobby-chat"
+                    type="text"
+                    maxlength="140"
+                    placeholder="Mensagem para a sala..."
+                    autocomplete="off"
+                  />
+                  <button type="submit" class="btn btn-secondary btn-sm">Enviar</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Coluna Central: Escolha de Personagem -->
+            <div class="lobby-col">
+              <div class="card full-height-card">
+                <div class="section-head">
+                  <h2>Escolha seu Personagem</h2>
+                </div>
+                <div id="lobby-char-grid" class="char-select-grid"></div>
+
+                <!-- Regras da Partida -->
+                <div class="settings-box">
+                  <div class="section-head">
+                    <h3>Regras da Partida <span id="settings-host-tag" class="tag-subtle">(Host configura)</span></h3>
+                  </div>
+                  <div class="settings-grid">
+                    <label>
+                      <span>Tempo &amp; Morte Súbita</span>
+                      <select id="select-duration">
+                        <option value="90">Rápida: 1:30 (Blocos aos 40s)</option>
+                        <option value="120" selected>Padrão: 2:00 (Blocos aos 45s)</option>
+                        <option value="160">Longa: 2:40 (Blocos aos 55s)</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Níveis / Série de Vitórias</span>
+                      <select id="select-target-wins">
+                        <option value="1">Partida Única (1 Vitória)</option>
+                        <option value="2">Melhor Série: 2 Vitórias (Multi-Nível)</option>
+                        <option value="3" selected>Torneio: 3 Vitórias (Avança Níveis!)</option>
+                        <option value="5">Maratona: 5 Vitórias (Avança Níveis!)</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Coluna Direita: Votação de Mapa / Nível + Botão READY -->
+            <div class="lobby-col">
+              <div class="card full-height-card map-vote-panel">
+                <div class="section-head">
+                  <h2>Votação de Mapa / Nível</h2>
+                  <span class="tag-subtle">Mais votado vence!</span>
+                </div>
+                <div id="lobby-map-grid" class="map-vote-grid"></div>
+
+                <div class="ready-footer">
+                  <div id="ready-hint-text" class="ready-hint">
+                    A partida só começa quando TODOS derem PRONTO!
+                  </div>
+                  <button id="btn-ready-toggle" class="btn btn-ready">
+                    ✋ MARCAR PRONTO (READY)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overlay de Contagem Regressiva quando todos estão Ready -->
+          <div id="lobby-countdown-banner" class="countdown-banner hidden">
+            <div class="countdown-inner">
+              <span class="countdown-sub">TODOS PRONTOS! INICIANDO PARTIDA EM</span>
+              <strong id="lobby-countdown-num">3</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELA 3: ARENA DE JOGO -->
+      <section id="screen-game" class="screen">
+        <div class="game-shell">
+          <!-- HUD Superior -->
+          <header class="game-hud">
+            <div class="hud-left">
+              <div class="level-pill" id="hud-level-name">NÍVEL 1 • PRADARIA CLÁSSICA</div>
+              <div class="hud-stats" id="hud-local-stats">
+                <span title="Bombas Simultâneas">💣 <b id="stat-bombs">1</b></span>
+                <span title="Alcance do Fogo">🔥 <b id="stat-fire">2</b></span>
+                <span title="Velocidade">⚡ <b id="stat-speed">1</b></span>
+                <span id="stat-kick" class="stat-badge off" title="Chutar Bomba">👟</span>
+                <span id="stat-shield" class="stat-badge off" title="Escudo Ativo">🛡️</span>
+              </div>
+            </div>
+
+            <div class="hud-center">
+              <div id="hud-clock-box" class="clock-box">
+                <span id="hud-clock">02:00</span>
+                <small id="hud-sudden-label" class="hidden">⚠️ BLOCOS CAINDO!</small>
+              </div>
+            </div>
+
+            <div class="hud-right">
+              <div id="hud-scoreboard" class="hud-scoreboard"></div>
+              <button id="btn-toggle-sound-game" class="btn btn-ghost btn-xs" title="Alternar Som">🔊</button>
+              <button id="btn-back-to-lobby-top" class="btn btn-ghost btn-xs hidden" title="Voltar ao Lobby">Lobby</button>
+            </div>
+          </header>
+
+          <!-- Canvas Central Responsivo -->
+          <div class="arena-stage">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Alerta de Morte Súbita -->
+            <div id="sudden-death-toast" class="sudden-toast hidden">
+              ⚠️ MORTE SÚBITA! BLOCOS CAINDO! ⚠️
+            </div>
+
+            <!-- Overlay de Fim de Round / Campeão da Série -->
+            <div id="round-end-overlay" class="round-overlay hidden">
+              <div class="round-modal card">
+                <div id="round-end-badge" class="round-badge">FIM DA RODADA</div>
+                <h2 id="round-end-title">Shiro Venceu!</h2>
+                <p id="round-end-subtitle">Preparando próximo nível...</p>
+                <div id="round-end-scores" class="round-scores-grid"></div>
+                <div id="round-end-actions" class="round-actions">
+                  <button id="btn-return-lobby" class="btn btn-primary hidden">
+                    🗳️ Voltar ao Lobby (Votar Mapa)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles Touch para Mobile/Tablet -->
+          <div class="mobile-controls">
+            <div class="dpad">
+              <button data-dir="up" class="dpad-btn up">▲</button>
+              <button data-dir="left" class="dpad-btn left">◀</button>
+              <button data-dir="right" class="dpad-btn right">▶</button>
+              <button data-dir="down" class="dpad-btn down">▼</button>
+            </div>
+            <button id="btn-touch-bomb" class="bomb-touch-btn">💣 BOMBA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Toast Geral -->
+      <div id="global-toast" class="global-toast hidden"></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
